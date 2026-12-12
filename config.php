@@ -67,3 +67,4 @@ return [
     //this is easy to forget, so check it again before the thesis demo.
     'debug' => true,
 ];
+?>
