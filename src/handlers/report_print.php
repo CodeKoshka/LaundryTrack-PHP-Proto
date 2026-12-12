@@ -118,7 +118,7 @@ foreach ($d['days'] as $i => $day) {
 
 <body>
     <!--this top bar is the screen only helper. The no-print class hides it on paper, so the button never shows up in the printout.-->
-    <!--this button has the id printBtn. print.js most likely opens the print dialog when it is clicked.-->
+    <!--this button has the id printBtn. print.js opens the print dialog when it is clicked.-->
     <div class="bar no-print"><span>Use <strong>Print</strong>, then choose "Save as PDF" as the printer to keep a
             copy.</span><button id="printBtn" type="button">Print or save as PDF</button></div>
     <main class="sheet">

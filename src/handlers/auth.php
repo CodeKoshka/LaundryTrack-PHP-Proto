@@ -37,7 +37,7 @@ function api_auth_me(array $ctx): array
     $out = [
         //this sends the session's csrf token so the page can send it back on every POST request. api.php checks it with csrf_check().
         'csrf' => csrf_token(),
-        //this is the signed-in person in the shape the app uses. user_json() most likely picks the safe fields, so the password hash never leaves the server.
+        //this is the signed-in person in the shape the app uses. user_json() picks the safe fields, so the password hash never leaves the server.
         'user' => user_json($user),
         //this passes only three values from config.php to the browser. Never add secrets here (like the database password), because everything in this reply can be seen in the browser.
         'config' => [
