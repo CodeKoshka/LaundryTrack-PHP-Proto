@@ -1,21 +1,21 @@
-//this is the toolbox shared by every screen: safe html templates, svg icons, money and date formatting, labels for statuses,
-//small ui parts, toasts, dialogs and menus. nothing here talks to the server and nothing here knows about one specific screen.
-//ayos na tong mga helper, gamit ng lahat ng screen kaya dito lang dapat baguhin pag may kailangang i-ayos.
+//this is the toolbox shared by every screen: safe html templates, svg icons, money and date formatting and labels for statuses.
+//this toolbox also has small ui parts, toasts, dialogs and menus. nothing here talks to the server and nothing here knows about one specific screen.
+//this is ayos na tong mga helper, gamit ng lahat ng screen kaya dito lang dapat baguhin pag may kailangang i-ayos.
 
 /* ------------------------------------------------------- safe html templates */
 
-//this is a tiny wrapper that marks a string as already safe html. only html`` and raw() create it, so part() can tell
-//trusted markup apart from plain text that must be escaped. tostring gives the html back so it can go into innerhtml.
+//this is a tiny wrapper that marks a string as already safe html. only html`` and raw() create it.
+//this lets part() tell trusted markup apart from plain text that must be escaped, and tostring gives the html back so it can go into innerhtml.
 class Safe {
-  constructor(s) {
+  constructor (s) {
     this.s = s
   }
-  toString() {
+  toString () {
     return this.s
   }
 }
-//this marks a string as trusted html without escaping it. only use it for markup the code itself built (like the svg icons),
-//never for text typed by a person or text that comes from the database.
+//this marks a string as trusted html without escaping it. only use it for markup the code itself built (like the svg icons).
+//this must never be used for text typed by a person or text that comes from the database.
 export const raw = s => new Safe(String(s))
 //this maps the five characters that can break out of html to their safe entities.
 const ESC = {
@@ -27,10 +27,10 @@ const ESC = {
 }
 //this escapes a value (turned into text first), so names, notes and other typed text cannot inject html (xss).
 export const esc = s => String(s).replace(/[&<>"']/g, c => ESC[c])
-//this turns one value inside an html`` template into safe html text. null, undefined, true and false become an empty string
-//(so a condition && html`...` never prints false), safe values pass through untouched, arrays are joined
-//(so the result of .map() works directly), and everything else is escaped as text.
-function part(v) {
+//this turns one value inside an html`` template into safe html text.
+//this makes null, undefined, true and false an empty string (so a condition && html`...` never prints false), and safe values pass through untouched.
+//this also joins arrays (so the result of .map() works directly), and everything else is escaped as text.
+function part (v) {
   if (v === null || v === undefined || v === false || v === true) return ''
   if (v instanceof Safe) return v.s
   if (Array.isArray(v)) return v.map(part).join('')
@@ -41,15 +41,15 @@ function part(v) {
  * the fixed parts of the template are trusted, every value is escaped unless it comes from another html`` call or raw().
  * it returns a safe object, so use .tostring() when the result goes into innerhtml.
  */
-export function html(strings, ...vals) {
+export function html (strings, ...vals) {
   let out = strings[0]
   vals.forEach((v, i) => {
     out += part(v) + strings[i + 1]
   })
   return new Safe(out)
 }
-//these are short helpers for queryselector and queryselectorall. the root is the whole document by default.
-//$$ gives a real array (not a nodelist), so map, filter and foreach work directly.
+//this is a short helper for queryselector and queryselectorall. the root is the whole document by default.
+//this $$ version gives a real array (not a nodelist), so map, filter and foreach work directly.
 export const $ = (sel, root = document) => root.querySelector(sel)
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
 
@@ -58,10 +58,10 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
  * one listener on the root also covers buttons that are drawn later. type is click by default (it can be change or input).
  * it returns a function that removes the listener, which screens can use as their cleanup.
  */
-export function onAct(root, handlers, type = 'click') {
+export function onAct (root, handlers, type = 'click') {
   const fn = ev => {
     //this finds the nearest element with data-act, so a click on an icon inside a button still counts.
-    //clicks outside the root are ignored.
+    //this ignores clicks outside the root.
     const el = ev.target.closest('[data-act]')
     if (!el || !root.contains(el)) return
     //this looks up the handler by the data-act name and calls it with the element and the event.
@@ -74,8 +74,8 @@ export function onAct(root, handlers, type = 'click') {
 
 /* ---------------------------------------------------------------- icons */
 //this is the icon set. the icons are from lucide (isc license), drawn as simple strokes.
-//each value is only the inner svg shapes, icon() adds the svg wrapper around them.
-//pag may kulang na icon, kopyahin lang ang shapes from lucide.dev at idagdag dito.
+//this value is only the inner svg shapes, icon() adds the svg wrapper around them.
+//this set is easy to grow: pag may kulang na icon, kopyahin lang ang shapes from lucide.dev at idagdag dito.
 const ICONS = {
   orders:
     '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
@@ -137,12 +137,13 @@ const ICONS = {
   print:
     '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>'
 }
-//this returns a ready to use svg as safe html. size is 20 pixels by default. the stroke uses currentcolor,
-//so the icon follows the text color in css. aria-hidden is set because icons are decoration, the text or button label
-//next to it carries the meaning. an unknown name gives an empty svg, not an error.
-export function icon(name, size = 20) {
+//this returns a ready to use svg as safe html. size is 20 pixels by default.
+//this stroke uses currentcolor, so the icon follows the text color in css.
+//this aria-hidden is set because icons are decoration, and the text or button label next to it carries the meaning. an unknown name gives an empty svg, not an error.
+export function icon (name, size = 20) {
   return raw(
-    `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''
+    `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
+      ICONS[name] || ''
     }</svg>`
   )
 }
@@ -150,15 +151,15 @@ export function icon(name, size = 20) {
 /* -------------------------------------------------------- money and dates */
 
 //this formats a number as pesos: rounded to a whole peso, with thousands commas (like 1,250 with the peso sign in front).
-//the minus sign goes before the peso sign for negative numbers. en-us is used so the commas look the same on every device.
+//this puts the minus sign before the peso sign for negative numbers. en-us is used so the commas look the same on every device.
 export const peso = n =>
   (n < 0 ? '-' : '') + '₱' + Math.abs(Math.round(n)).toLocaleString('en-US')
 
-//this fixes every date and time to philippine time (asia/manila), no matter the timezone of the device,
-//so the shop sees the same day and time everywhere.
+//this fixes every date and time to philippine time (asia/manila), no matter the timezone of the device.
+//this means the shop sees the same day and time everywhere.
 const TZ = 'Asia/Manila'
-//these four lists are the english month and day names (short and long). they are used instead of tolocaledatestring,
-//so the text is always the same. the lists start at index 0, but months from parts() are 1 to 12, that is why the code uses m - 1.
+//this group of four lists holds the english month and day names (short and long). they are used instead of tolocaledatestring.
+//this keeps the text always the same. the lists start at index 0, but months from parts() are 1 to 12, that is why the code uses m - 1.
 const MON = [
   'Jan',
   'Feb',
@@ -210,11 +211,10 @@ const dtf = new Intl.DateTimeFormat('en-US', {
   minute: 'numeric'
 })
 
-/*this is the core date function. it takes a date, a timestamp or an iso string and returns the manila calendar parts:
-  y (year), m (month 1 to 12), d (day), h (hour 0 to 23), mi (minute) and wd (weekday, 0 is sunday).
-every other date helper below is built on top of this one.
-*/
-export function parts(x) {
+//this is the core date function. it takes a date, a timestamp or an iso string and returns the manila calendar parts.
+//this gives y (year), m (month 1 to 12), d (day), h (hour 0 to 23), mi (minute) and wd (weekday, 0 is sunday).
+//this is the base that every other date helper below is built on.
+export function parts (x) {
   const d = x instanceof Date ? x : new Date(x)
   const o = {}
   //this reads the formatter output into a simple object like {year, month, day, hour, minute}.
@@ -222,8 +222,8 @@ export function parts(x) {
   const y = +o.year,
     m = +o.month,
     day = +o.day
-  //the percent 24 fixes browsers that print midnight as 24. wd is worked out from a utc date made of the same year,
-  //month and day, so the weekday matches the manila date and not the date of the device.
+  //this percent 24 fixes browsers that print midnight as 24.
+  //this wd is worked out from a utc date made of the same year, month and day, so the weekday matches the manila date and not the date of the device.
   return {
     y,
     m,
@@ -243,7 +243,7 @@ export const todayYmd = () => ymd(new Date())
 //this is true when the given date falls on today in manila time.
 export const isToday = x => ymd(x) === todayYmd()
 //this adds days to a yyyy-mm-dd text (a negative n goes back) and returns a new yyyy-mm-dd text.
-//it uses utc math, so timezones or daylight saving can never move the date by accident.
+//this uses utc math, so timezones or daylight saving can never move the date by accident.
 export const addDaysYmd = (s, n) => {
   const [y, m, d] = s.split('-').map(Number)
   const t = new Date(Date.UTC(y, m - 1, d + n))
@@ -251,8 +251,8 @@ export const addDaysYmd = (s, n) => {
     t.getUTCDate()
   )}`
 }
-//the fmt functions below only change how a date looks. they all go through parts(), so they always use manila time.
-//the examples in the comments show the shape of the output. this one gives day, short month and year, like 5 dec 2026.
+//this group of fmt functions below only changes how a date looks. they all go through parts(), so they always use manila time.
+//this one gives the day, short month and year, like 5 dec 2026, and the examples in the comments show the shape of the output.
 export const fmtDate = x => {
   const p = parts(x)
   return `${p.d} ${MON[p.m - 1]} ${p.y}`
@@ -309,19 +309,19 @@ export const hhmm = x => {
   return `${pad(p.h)}:${pad(p.mi)}`
 }
 //this counts the whole days that passed since a date (milliseconds divided by 86400000, rounded down).
-//it counts full 24 hour blocks, not calendar days.
+//this counts full 24 hour blocks, not calendar days.
 export const daysSince = x =>
   Math.floor((Date.now() - new Date(x).getTime()) / 86400000)
 
-//these are the label tables. the key is the value saved in the database (like wash) and the value is the text shown to people.
-//ako na bahala sa php at sql para pareho ang mga key, dapat sabay ang spelling nila dito.
+//this group is the label tables. the key is the value saved in the database (like wash) and the value is the text shown to people.
+//this is the part where ako na bahala sa php at sql para pareho ang mga key, dapat sabay ang spelling nila dito.
 export const SERVICE = { wash: 'Wash', dry: 'Dry', both: 'Wash and dry' }
 export const DETERGENT = {
   own: 'Own detergent',
   shop: 'Shop detergent',
   none: 'Not needed'
 }
-//the order of the statuses is the order of the laundry job: received, washing, drying, ready, then done.
+//this order of the statuses is the order of the laundry job: received, washing, drying, ready, then done.
 export const STATUS = {
   received: 'Received',
   washing: 'Washing',
@@ -331,7 +331,7 @@ export const STATUS = {
 }
 //this is the same status keys as an array in that order, for any screen that needs to loop over the steps.
 export const STATUS_LIST = Object.keys(STATUS)
-//these are the account roles. disabled is for accounts that were turned off.
+//this table is the account roles. disabled is for accounts that were turned off.
 export const ROLE = {
   owner: 'Owner',
   staff: 'Staff',
@@ -339,7 +339,7 @@ export const ROLE = {
   customer: 'Customer',
   disabled: 'Disabled'
 }
-//these are the expense categories. the next table gives each one an icon name from the icon set above.
+//this table is the expense categories. the next table gives each one an icon name from the icon set above.
 export const CATEGORY = {
   supplies: 'Supplies',
   utilities: 'Utilities',
@@ -355,7 +355,7 @@ export const CATEGORY_ICON = {
   other: 'expenses'
 }
 //this removes everything that is not a digit, so 0912-345-6789 and 0912 345 6789 become the same text.
-//use it to compare or search phone numbers.
+//this is used to compare or search phone numbers.
 export const phoneKey = s => String(s).replace(/\D/g, '')
 //this builds a count with the right word, like 1 day or 3 days.
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -377,7 +377,7 @@ export const kv = (k, v, color = '') =>
     <span class="muted">${k}</span><span class="strong ${color}">${v}</span>
   </div>`
 //this wraps an input in the standard field layout: label, the input html, an optional help text and an empty error line.
-//the id links the label to the input and to the error line, and setfielderror() fills that line later.
+//this id links the label to the input and to the error line, and setfielderror() fills that line later.
 export const field = (id, label, inner, help = '') =>
   html`<div class="field">
     <label for="${id}">${label}</label>${inner}${help
@@ -389,9 +389,9 @@ export const field = (id, label, inner, help = '') =>
 export const skeletonRows = (n = 5) =>
   html`<div class="skeleton-rows">
     ${Array.from(
-    { length: n },
-    () =>
-      html`<div class="skeleton-row">
+      { length: n },
+      () =>
+        html`<div class="skeleton-row">
           <div>
             <span class="skeleton" style="width:120px"></span
             ><span
@@ -401,7 +401,7 @@ export const skeletonRows = (n = 5) =>
           </div>
           <span class="skeleton" style="width:48px"></span>
         </div>`
-  )}
+    )}
   </div>`
 //this makes a grey placeholder card for loading screens.
 export const skeletonCard = () =>
@@ -417,8 +417,8 @@ export const skeletonCard = () =>
  * (it has data-act retry, the screen connects it) and an optional small footnote.
  * error true gives the icon the error color.
  */
-export function stateCard({
-  //the option is called icon, but it is renamed to ic here because the icon() function has the same name.
+export function stateCard ({
+  //this option is called icon, but it is renamed to ic here because the icon() function has the same name.
   icon: ic = 'info',
   title,
   text,
@@ -444,7 +444,7 @@ export function stateCard({
  * it remembers which input has focus (by id) and where the cursor was, runs the draw function,
  * then puts the focus and the cursor back. the input needs an id for this to work.
  */
-export function preserveFocus(root, draw) {
+export function preserveFocus (root, draw) {
   //this remembers the focused element, but only when it is inside root and has an id (the id is how it is found again after the redraw).
   const a = document.activeElement
   const id = a && root.contains(a) && a.id ? a.id : null
@@ -473,13 +473,13 @@ export function preserveFocus(root, draw) {
  * this calls fn every few seconds (8 by default) while the page is open and visible, and returns a stop function.
  * screens use it to keep lists fresh, and they call the stop function when they close.
  */
-export function poll(fn, ms = 8000) {
-  //stopped is the stop flag, and timer holds the waiting timeout so it can be cancelled.
+export function poll (fn, ms = 8000) {
+  //this stopped value is the stop flag, and timer holds the waiting timeout so it can be cancelled.
   let stopped = false
   let timer
   //this is one round: run fn only when the tab is visible, then schedule the next round after it finished.
-  //it uses settimeout and not setinterval, so a slow request can never overlap with the next one.
-  //ayos to para hindi ma-spam ang server kahit mabagal ang connection.
+  //this uses settimeout and not setinterval, so a slow request can never overlap with the next one.
+  //this is ayos para hindi ma-spam ang server kahit mabagal ang connection.
   const tick = async () => {
     if (stopped) return
     if (!document.hidden) {
@@ -491,8 +491,8 @@ export function poll(fn, ms = 8000) {
     }
     if (!stopped) timer = setTimeout(tick, ms)
   }
-  //this runs when the tab becomes visible again: it cancels the waiting timer and refreshes right away,
-  //so the screen is not old after the person comes back.
+  //this runs when the tab becomes visible again: it cancels the waiting timer and refreshes right away.
+  //this means the screen is not old after the person comes back.
   const visible = () => {
     if (!document.hidden && !stopped) {
       clearTimeout(timer)
@@ -511,7 +511,7 @@ export function poll(fn, ms = 8000) {
 }
 
 //this waits until the caller stops calling for ms (250 by default) before running fn, and only the last call runs.
-//good for search boxes, so the server is not asked on every key press.
+//this is good for search boxes, so the server is not asked on every key press.
 export const debounce = (fn, ms = 250) => {
   let t
   return (...a) => {
@@ -521,8 +521,8 @@ export const debounce = (fn, ms = 250) => {
 }
 
 //this copies text to the clipboard and returns true when it worked, false when it did not.
-//it first tries the modern clipboard api, and when that is blocked it falls back to a hidden textarea and the old copy command.
-export async function copyText(text) {
+//this first tries the modern clipboard api, and when that is blocked it falls back to a hidden textarea and the old copy command.
+export async function copyText (text) {
   try {
     await navigator.clipboard.writeText(text)
     return true
@@ -547,13 +547,13 @@ export async function copyText(text) {
 
 /* ------------------------------------------------------------------ toasts */
 
-//there is only one toast box on the page. it is created the first time and reused after. toasttimer is the timer that hides the message.
+//this is the only toast box on the page. it is created the first time and reused after, and toasttimer is the timer that hides the message.
 let toastEl = null
 let toastTimer = null
 //this shows a small message (a toast). kind is success, error or info and it picks the icon and the color.
-//actionlabel adds a button (like undo) that runs onaction when clicked. a new toast replaces the old one,
-//and it hides itself after 4 seconds, or after 8 seconds when it has a button so there is time to click.
-export function toast(
+//this actionlabel adds a button (like undo) that runs onaction when clicked. a new toast replaces the old one.
+//this toast hides itself after 4 seconds, or after 8 seconds when it has a button so there is time to click.
+export function toast (
   message,
   { kind = 'success', actionLabel = '', onAction = null } = {}
 ) {
@@ -600,16 +600,16 @@ export function toast(
  * and the caller handles it. result is a promise that resolves with the chosen value, or undefined when the dialog is dismissed
  * (esc key, click outside or the x button). setbusy(true, 'label') locks the buttons while the server is working.
  */
-export function openDialog({ title, body, actions = [], width = 440 }) {
+export function openDialog ({ title, body, actions = [], width = 440 }) {
   //this uses the native dialog element: the browser gives the focus trap, the esc key and the dimmed backdrop for free.
-  //the --dw css variable holds the width.
+  //this --dw css variable holds the width.
   const dlg = document.createElement('dialog')
   dlg.className = 'dlg'
   dlg.style.setProperty('--dw', width + 'px')
   //this draws the dialog: a header with the title and an x button (data-close), the body, and a footer only when there are actions.
-  //a submit action is a type submit button with the form attribute, so it submits a form that lives in the body
-  //even though the button is in the footer. raw() is used for that attribute so it is not escaped twice, and esc() protects the form id.
-  //the other buttons are type button and keep their index in data-action.
+  //this submit action is a type submit button with the form attribute, so it can submit a form that lives in the body even though the button is in the footer.
+  //this uses raw() for that attribute so it is not escaped twice, and esc() protects the form id.
+  //this keeps the other buttons as type button, with their index in data-action.
   dlg.innerHTML = html`<div class="dlg-inner">
     <header class="dlg-head">
       <h2 class="dlg-title">${title}</h2>
@@ -621,8 +621,8 @@ export function openDialog({ title, body, actions = [], width = 440 }) {
     ${actions.length
       ? html`<footer class="dlg-foot">
           ${actions.map(
-        (a, i) =>
-          html`<button
+            (a, i) =>
+              html`<button
                 type="${a.submit ? 'submit' : 'button'}"
                 ${a.submit ? raw(`form="${esc(a.submit)}"`) : ''}
                 class="btn btn-${a.kind || 'outline'}"
@@ -630,32 +630,32 @@ export function openDialog({ title, body, actions = [], width = 440 }) {
               >
                 ${a.label}
               </button>`
-      )}
+          )}
         </footer>`
       : ''}
   </div>`.toString()
   //this puts the dialog on the page (it is removed again when it closes).
   document.body.appendChild(dlg)
-  //result is a promise that resolves when the dialog closes. resolve is saved outside so close() can call it.
+  //this result is a promise that resolves when the dialog closes. resolve is saved outside so close() can call it.
   let resolve
   const result = new Promise(r => {
     resolve = r
   })
   //this closes the dialog: close the native dialog when it is open, remove it from the page and resolve the promise with the value.
-  //it is safe to call twice.
+  //this is safe to call twice.
   const close = value => {
     if (dlg.open) dlg.close()
     dlg.remove()
     resolve(value)
   }
-  //cancel fires on the esc key. preventdefault stops the browser from closing it by itself, so close() runs and the promise resolves.
+  //this cancel event fires on the esc key. preventdefault stops the browser from closing it by itself, so close() runs and the promise resolves.
   dlg.addEventListener('cancel', e => {
     e.preventDefault()
     close(undefined)
   })
-  //one click listener for three things. a click on the dark backdrop (the target is the dialog itself, because the content
-  //is inside dlg-inner) or on an element with data-close dismisses the dialog. an action button closes it with its value,
-  //unless it is a submit button, because the form handles that one.
+  //this one click listener does three things: a click on the dark backdrop (the target is the dialog itself, because the content is inside dlg-inner) dismisses the dialog.
+  //this also dismisses the dialog when the click is on an element with data-close.
+  //this closes with its value when an action button is clicked, unless it is a submit button, because the form handles that one.
   dlg.addEventListener('click', e => {
     if (e.target === dlg) return close(undefined)
     if (e.target.closest('[data-close]')) return close(undefined)
@@ -672,9 +672,9 @@ export function openDialog({ title, body, actions = [], width = 440 }) {
     el: dlg,
     close,
     result,
-    //this locks or unlocks every footer button. when a label is given, the main button (primary or danger) shows that text while busy,
-    //and its old text is kept in data-label so it can be restored.
-    setBusy(busy, label) {
+    //this locks or unlocks every footer button. when a label is given, the main button (primary or danger) shows that text while busy.
+    //this keeps its old text in data-label so it can be restored.
+    setBusy (busy, label) {
       $$('.dlg-foot .btn', dlg).forEach(b => {
         b.disabled = busy
       })
@@ -698,7 +698,7 @@ export function openDialog({ title, body, actions = [], width = 440 }) {
  * cancel, esc, clicking outside and the x button all resolve false.
  * danger true makes the confirm button red, for delete actions.
  */
-export async function confirmDialog({
+export async function confirmDialog ({
   title,
   body,
   confirmLabel = 'Confirm',
@@ -715,7 +715,7 @@ export async function confirmDialog({
       { label: confirmLabel, kind: danger ? 'danger' : 'primary', value: true }
     ]
   })
-  //dismissing gives undefined, so comparing with true makes the answer false in that case.
+  //this dismissing gives undefined, so comparing with true makes the answer false in that case.
   return (await d.result) === true
 }
 
@@ -724,7 +724,7 @@ export async function confirmDialog({
 //this is the menu that is open now. only one menu can be open at a time.
 let openMenuEl = null
 //this removes the open menu from the page, when there is one. app.js also calls it on every screen change.
-function closeMenu() {
+function closeMenu () {
   if (openMenuEl) {
     openMenuEl.remove()
     openMenuEl = null
@@ -737,7 +737,7 @@ function closeMenu() {
  * danger gives the red style. options: align left or right lines the menu up with that edge of the anchor,
  * fill makes it as wide as the anchor, minwidth is the smallest width in pixels, and above opens it over the anchor instead of under it.
  */
-export function openMenu(
+export function openMenu (
   anchor,
   items,
   { align = 'left', minWidth = 0, above = false } = {}
@@ -750,50 +750,51 @@ export function openMenu(
     m.className = 'menu'
     m.setAttribute('role', 'menu')
     //this draws the rows. a header item is a plain label, every other item is a button (role menuitem).
-    //it.html or it.label can be html or plain text, and part() escapes plain text. data-i keeps the index,
-    //so the original item can be found on click.
+    //this it.html or it.label can be html or plain text, and part() escapes plain text.
+    //this data-i keeps the index, so the original item can be found on click.
     m.innerHTML = items
       .map((it, i) =>
         it.header
           ? `<div class="menu-head">${part(it.html ?? it.label)}</div>`
-          : `<button type="button" role="menuitem" class="menu-item ${it.danger ? 'is-danger' : ''
-          }" data-i="${i}" ${it.disabled ? 'disabled' : ''}>${part(
-            it.html ?? it.label
-          )}</button>`
+          : `<button type="button" role="menuitem" class="menu-item ${
+              it.danger ? 'is-danger' : ''
+            }" data-i="${i}" ${it.disabled ? 'disabled' : ''}>${part(
+              it.html ?? it.label
+            )}</button>`
       )
       .join('')
-    //the menu is added to the page first, because its size can only be measured after it is on the page.
+    //this menu is added to the page first, because its size can only be measured after it is on the page.
     document.body.appendChild(m)
     openMenuEl = m
-    //r is the position of the anchor on the screen. the menu is placed from it.
+    //this r is the position of the anchor on the screen. the menu is placed from it.
     const r = anchor.getBoundingClientRect()
-    //the menu is at least 180 pixels wide (or minwidth when that is bigger), or as wide as the anchor when align is fill.
+    //this menu is at least 180 pixels wide (or minwidth when that is bigger), or as wide as the anchor when align is fill.
     m.style.minWidth =
       Math.max(minWidth, align === 'fill' ? r.width : 180) + 'px'
-    //mw and mh are the real width and height of the menu, used to keep it inside the screen.
+    //this mw and mh are the real width and height of the menu, used to keep it inside the screen.
     const mw = m.offsetWidth,
       mh = m.offsetHeight
-    //horizontal position: align right lines up the right edges, otherwise the left edges.
-    //then it is kept at least 8 pixels away from both sides of the window.
+    //this horizontal position lines up the right edges when align is right, otherwise the left edges.
+    //this position is then kept at least 8 pixels away from both sides of the window.
     let left = align === 'right' ? r.right - mw : r.left
     left = Math.max(8, Math.min(left, window.innerWidth - mw - 8))
-    //vertical position: under the anchor (4 pixels gap), or over it when above is true. when it would go below the bottom
-    //of the window it flips to above, and it never goes higher than 8 pixels from the top.
+    //this vertical position is under the anchor (4 pixels gap), or over it when above is true.
+    //this flips to above when it would go below the bottom of the window, and it never goes higher than 8 pixels from the top.
     let top = above ? r.top - mh - 4 : r.bottom + 4
     if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4)
     m.style.left = left + 'px'
     m.style.top = top + 'px'
-    //done closes the menu through cleanup() and resolves the promise with the value (undefined means dismissed).
+    //this done closes the menu through cleanup() and resolves the promise with the value (undefined means dismissed).
     const done = v => {
       cleanup()
       resolve(v)
     }
-    //a press anywhere outside the menu closes it. it listens in the capture phase, so it runs before other handlers.
+    //this press anywhere outside the menu closes it. it listens in the capture phase, so it runs before other handlers.
     const onDown = e => {
       if (!m.contains(e.target)) done(undefined)
     }
-    //keyboard support: esc closes the menu and gives the focus back to the anchor. arrow down and arrow up move the focus
-    //between the enabled items and wrap around at the ends.
+    //this keyboard support makes esc close the menu and give the focus back to the anchor.
+    //this also makes arrow down and arrow up move the focus between the enabled items and wrap around at the ends.
     const onKey = e => {
       const btns = $$('.menu-item:not([disabled])', m)
       const i = btns.indexOf(document.activeElement)
@@ -804,19 +805,19 @@ export function openMenu(
       }
       if (e.key === 'ArrowDown') {
         e.preventDefault()
-          ; (btns[i + 1] || btns[0])?.focus()
+        ;(btns[i + 1] || btns[0])?.focus()
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault()
-          ; (btns[i - 1] || btns[btns.length - 1])?.focus()
+        ;(btns[i - 1] || btns[btns.length - 1])?.focus()
       }
     }
-    //a click on an item resolves with the value of that item (found by its data-i index).
+    //this click on an item resolves with the value of that item (found by its data-i index).
     const onClick = e => {
       const b = e.target.closest('.menu-item')
       if (b) done(items[+b.dataset.i].value)
     }
-    //cleanup removes every listener that was added to the document and the window, so nothing is left after the menu closes.
+    //this cleanup removes every listener that was added to the document and the window, so nothing is left after the menu closes.
     const cleanup = () => {
       document.removeEventListener('pointerdown', onDown, true)
       document.removeEventListener('keydown', onKey, true)
@@ -824,15 +825,15 @@ export function openMenu(
       m.removeEventListener('click', onClick)
       if (openMenuEl === m) closeMenu()
     }
-    //resizing the window would make the position wrong, so the menu just closes.
+    //this resize would make the position wrong, so the menu just closes.
     const onResize = () => done(undefined)
     //this connects everything: the outside press, the keyboard, the resize, and the click on the items.
     document.addEventListener('pointerdown', onDown, true)
     document.addEventListener('keydown', onKey, true)
     window.addEventListener('resize', onResize)
     m.addEventListener('click', onClick)
-    //after the first paint, the first enabled item gets the focus (preventscroll stops the page from jumping),
-    //unless the focus is already inside a menu.
+    //this focus happens after the first paint: the first enabled item gets the focus (preventscroll stops the page from jumping).
+    //this is skipped when the focus is already inside a menu.
     setTimeout(() => {
       const f = $('.menu-item:not([disabled])', m)
       if (f && !document.activeElement?.closest?.('.menu'))
@@ -840,7 +841,7 @@ export function openMenu(
     }, 0)
   })
 }
-//closemenu is exported here (it is declared above as a normal function), so screens can close the menu themselves.
+//this closemenu is exported here (it is declared above as a normal function), so screens can close the menu themselves.
 export { closeMenu }
 
 /**
@@ -848,7 +849,7 @@ export { closeMenu }
  * items is an object {value: label}, value is the current value, and the arrow becomes a lock icon when enabled is false.
  * call runpick(button, items, current, onchange) from its click handler, the button has data-pick with the id.
  */
-export function pickField(id, label, value, items, enabled = true) {
+export function pickField (id, label, value, items, enabled = true) {
   return html`<div class="field">
     <label for="${id}">${label}</label
     ><button
@@ -863,9 +864,9 @@ export function pickField(id, label, value, items, enabled = true) {
   </div>`
 }
 //this opens the menu under the pick button with every item, and a check mark on the current one.
-//the values are compared as text because object keys are always text but current can be a number.
-//align fill makes the menu as wide as the button. onchange runs only when something was chosen, not when the menu was dismissed.
-export async function runPick(btn, items, current, onChange) {
+//this compares the values as text because object keys are always text but current can be a number.
+//this align fill makes the menu as wide as the button, and onchange runs only when something was chosen, not when the menu was dismissed.
+export async function runPick (btn, items, current, onChange) {
   const v = await openMenu(
     btn,
     Object.entries(items).map(([value, label]) => ({
@@ -886,14 +887,14 @@ export async function runPick(btn, items, current, onChange) {
  * it fills the .field-error line that belongs to the id and toggles the red is-invalid style on the input.
  * an empty message clears both.
  */
-export function setFieldError(root, id, msg) {
+export function setFieldError (root, id, msg) {
   const el = $(`.field-error[data-for="${id}"]`, root)
   if (el) el.textContent = msg || ''
   const input = $(`#${id}`, root)
   if (input) input.classList.toggle('is-invalid', !!msg)
 }
 //this clears every error message and every red input style inside root. call it before checking a form again.
-export function clearFieldErrors(root) {
+export function clearFieldErrors (root) {
   $$('.field-error', root).forEach(e => {
     e.textContent = ''
   })

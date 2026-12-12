@@ -1,10 +1,10 @@
-//this is the main file of the app after sign in (app.php loads it as a module). it builds the shell (sidebar, top bar and the
-//bottom menu on phones), shows the banners, handles the account menu and the change password dialog,
-//and loads one screen at a time based on the url hash.
-//it also keeps the app fresh: every 30 seconds it asks the server again, so role, prices, brand color and subscription
-//changes show up without a reload.
-//ayos na yung js part dito, ako na bahala sa php: dapat ibalik ng auth.me ang user, shop, catalog, brand, config, csrf
-//at blocked (kung naka-block ang account).
+//this is the main file of the app after sign in (app.php loads it as a module) and it builds the shell.
+//this shell has the sidebar, the top bar and the bottom menu on phones, and it shows the banners and handles the account menu and the change password dialog.
+//this file also loads one screen at a time based on the url hash.
+//this also keeps the app fresh, because every 30 seconds it asks the server again.
+//this is why role, prices, brand color and subscription changes show up without a reload.
+//this is ayos na dito sa js, ako na bahala sa php: dapat ibalik ng auth.me ang user, shop, catalog, brand, config at csrf.
+//this also needs blocked, kung naka-block ang account.
 
 import { get, post, setCsrf, connection } from './api.js'
 import { S, applyBrand, go } from './state.js'
@@ -30,11 +30,11 @@ import {
 const app = document.getElementById('app')
 
 //this is the route table. the url hash (like #/orders/12/edit) is tested against each pattern and the first match wins.
-//every pattern starts with ^ and ends with $, so they do not overlap and the order does not matter for matching.
-//re is the pattern (its capture groups, like the order id, are passed to the screen), mod is the screen file that is loaded
-//only when needed, nav is the menu item to highlight, crumb is the text in the top bar, hidenav hides the phone bottom
-//menu on form screens (more room for the form), and owner means only the owner role can open it, anyone else goes back to /orders.
-//pag may bagong screen, dagdag lang dito at sa nav list sa baba (kung kailangan sa menu).
+//this works because every pattern starts with ^ and ends with $, so they do not overlap and the order does not matter for matching.
+//this re is the pattern (its capture groups, like the order id, are passed to the screen), and mod is the screen file, loaded only when needed.
+//this nav is the menu item to highlight, and crumb is the text in the top bar.
+//this hidenav hides the phone bottom menu on form screens (more room for the form), and owner means only the owner role can open it, anyone else goes back to /orders.
+//this is ayos na, pag may bagong screen, dagdag lang dito at sa nav list sa baba (kung kailangan sa menu).
 const ROUTES = [
   {
     re: /^\/orders\/new$/,
@@ -104,8 +104,8 @@ const ROUTES = [
   }
 ]
 
-//this is the menu list, used by both the sidebar (desktop) and the bottom bar (phone). id links to the nav value of a route,
-//icon is a name from the icon set in ui.js, and path is the hash link. items with owner: true are only for the owner.
+//this is the menu list, used by both the sidebar (desktop) and the bottom bar (phone). id links to the nav value of a route.
+//this icon is a name from the icon set in ui.js, and path is the hash link. items with owner: true are only for the owner.
 const NAV = [
   { id: 'orders', label: 'Orders', icon: 'orders', path: '/orders' },
   {
@@ -138,20 +138,20 @@ const NAV = [
 ]
 
 //this filters the menu by role: the owner sees everything, everyone else only sees the items without owner: true.
-//hiding the menu is not security, route() blocks it too, and ako na bahala sa php na i-check ulit ang role sa bawat action.
+//this hiding of the menu is not security, route() blocks it too, and ako na bahala sa php na i-check ulit ang role sa bawat action.
 const navItems = () => NAV.filter(n => !n.owner || S.user.role === 'owner')
 
 /* ------------------------------------------------------------------ boot */
 
-//this runs once when the page loads. it asks the server who is signed in (auth.me), stops on a blocked account,
-//draws the shell, starts the listeners and shows the first screen.
+//this runs once when the page loads. it asks the server who is signed in (auth.me) and stops on a blocked account.
+//this also draws the shell, starts the listeners and shows the first screen.
 async function boot () {
   let me
   try {
     me = await get('auth.me')
   } catch (e) {
-    //this runs when auth.me fails (for example the server is off). the whole page becomes an error card
-    //with a try again button that reloads the page.
+    //this runs when auth.me fails (for example the server is off), and the whole page becomes an error card.
+    //this error card has a try again button that reloads the page.
     //this removes the app layout class, so the error card sits centered on its own.
     app.className = ''
     app.innerHTML = html`<div class="blocked">
@@ -171,7 +171,7 @@ async function boot () {
   }
   //this gives api.js the csrf token from auth.me, so the next post requests are accepted.
   setCsrf(me.csrf)
-  //user and config are saved first, because the blocked screen needs the account id even when the account is blocked.
+  //this saves user and config first, because the blocked screen needs the account id even when the account is blocked.
   S.user = me.user
   S.config = me.config
   //this stops here for a blocked account (for example the subscription ended) and shows the blocked screen instead of the app.
@@ -179,11 +179,11 @@ async function boot () {
   //this saves the rest of the data (shop, catalog, brand) into the shared state, then the shell is drawn once.
   applyMe(me)
   renderShell()
-  //hashchange fires when the person clicks a menu link or uses the back button, and route() loads the matching screen.
+  //this hashchange fires when the person clicks a menu link or uses the back button, and route() loads the matching screen.
   window.addEventListener('hashchange', route)
-  //connection is the event that api.js sends when the server becomes reachable or unreachable.
+  //this connection is the event that api.js sends when the server becomes reachable or unreachable.
   window.addEventListener('connection', onConnection)
-  //change-password is an event that the settings screen fires when the person clicks change password there.
+  //this change-password is an event that the settings screen fires when the person clicks change password there.
   window.addEventListener('change-password', changePasswordDialog)
   //this draws the first screen right away.
   route()
@@ -192,7 +192,7 @@ async function boot () {
 }
 
 //this copies the server answer into the shared state and repaints the brand color. it is used at start-up and on every refresh.
-//config is not copied here, boot() reads it once at start-up.
+//this config is not copied here, boot() reads it once at start-up.
 function applyMe (me) {
   S.user = me.user
   S.shop = me.shop
@@ -211,10 +211,10 @@ async function refreshMe () {
   if (document.hidden) return
   try {
     const me = await get('auth.me')
-    //when the account just got blocked, reload so boot() shows the blocked screen.
+    //this reload happens when the account just got blocked, so boot() shows the blocked screen.
     if (me.blocked) return location.reload()
-    //this remembers if the role changed. the state is updated first, then the page reloads when it did,
-    //because the menu and the allowed screens were built from the old role.
+    //this remembers if the role changed. the state is updated first, then the page reloads when it did.
+    //this is needed because the menu and the allowed screens were built from the old role.
     const roleChanged = me.user.role !== S.user.role
     applyMe(me)
     if (roleChanged) return location.reload()
@@ -227,8 +227,8 @@ async function refreshMe () {
 
 /* --------------------------------------------------------------- blocked */
 
-//this draws the blocked screen: a card with the title and text from the server (me.blocked), the account id with a copy button
-//(so the person can send it to whoever manages the shop), and a sign out button. nothing else is loaded.
+//this draws the blocked screen: a card with the title and text from the server (me.blocked), and the account id with a copy button.
+//this copy button is there so the person can send the account id to whoever manages the shop, and a sign out button is next to it. nothing else is loaded.
 function renderBlocked (me) {
   app.className = ''
   app.innerHTML = html`<div class="blocked">
@@ -273,10 +273,10 @@ async function signOut () {
 
 /* ----------------------------------------------------------------- shell */
 
-//this draws the permanent layout once: the sidebar (desktop), the top bar with the breadcrumb and today's date (desktop),
-//the app bar (phone), the banner area, the main view where screens are placed, and the bottom menu (phone).
-//css decides which parts show at which screen width. the pieces that change later (crumb, banners, view)
-//are filled by other functions. the shop location is shown under the shop name only when it is set.
+//this draws the permanent layout once: the sidebar (desktop) and the top bar with the breadcrumb and today's date (desktop).
+//this also has the app bar (phone), the banner area, the main view where screens are placed, and the bottom menu (phone).
+//this css decides which parts show at which screen width.
+//this layout leaves the pieces that change later (crumb, banners, view) to other functions, and the shop location shows under the shop name only when it is set.
 function renderShell () {
   const u = S.user
   app.className = 'app'
@@ -341,7 +341,7 @@ function renderShell () {
       )}
     </nav>`.toString()
   //this uses event delegation: one click listener on the root handles every element with data-act, even ones drawn later.
-  //account opens the account menu (the sidebar button and the phone avatar), changepassword is the button inside the temporary password banner.
+  //this account value opens the account menu (the sidebar button and the phone avatar), and changepassword is the button inside the temporary password banner.
   onAct(app, {
     account: el => accountMenu(el),
     changePassword: () => changePasswordDialog()
@@ -351,7 +351,7 @@ function renderShell () {
 }
 
 //this opens the small menu on the account button: name and email (or the role when there is no email), change password and sign out.
-//it waits for the choice. above is true when the button is the sidebar one, because it sits at the bottom and the menu must open upward.
+//this waits for the choice. above is true when the button is the sidebar one, because it sits at the bottom and the menu must open upward.
 async function accountMenu (anchor) {
   const u = S.user
   const choice = await openMenu(
@@ -385,9 +385,9 @@ async function accountMenu (anchor) {
   if (choice === 'out') signOut()
 }
 
-//this builds the banners at the top of the page from the current state. it rebuilds the whole box every time,
-//so it is safe to call whenever something changes.
-//1) offline warning, or a short back online notice. 2) temporary password reminder. 3) owner only: the trial or subscription ends in 5 days or less.
+//this builds the banners at the top of the page from the current state. it rebuilds the whole box every time.
+//this makes it safe to call whenever something changes.
+//this shows 1) offline warning, or a short back online notice. 2) temporary password reminder. 3) owner only: the trial or subscription ends in 5 days or less.
 function renderBanners () {
   const box = $('#banners')
   if (!box) return
@@ -415,7 +415,7 @@ function renderBanners () {
     )
   }
   //this reminds anyone who still has a temporary password (set by an owner reset) to change it.
-  //the button is connected through data-act changepassword.
+  //this button is connected through data-act changepassword.
   if (S.user.defaultPassword) {
     parts.push(
       html`<div class="banner banner-warn">
@@ -430,12 +430,12 @@ function renderBanners () {
       </div>`
     )
   }
-  //this is for the owner only. it appears when 5 days or less are left. status trial says your free trial,
-  //anything else says your subscription.
+  //this is for the owner only. it appears when 5 days or less are left. status trial says your free trial.
+  //this says your subscription for any other status.
   if (S.user.role === 'owner' && S.shop.daysLeft <= 5) {
     const what =
       S.shop.status === 'trial' ? 'Your free trial' : 'Your subscription'
-    //when 0 or less is left it says ends today, otherwise it counts the days (plural gives 1 day or 3 days).
+    //this says ends today when 0 or less is left, otherwise it counts the days (plural gives 1 day or 3 days).
     const left = S.shop.daysLeft
     parts.push(
       html`<div class="banner banner-warn">
@@ -454,7 +454,7 @@ function renderBanners () {
 }
 
 //this part makes the back online banner appear for 4 seconds after a reconnect and then hide.
-//wasoffline makes sure it only shows after a real outage, not on the first successful request.
+//this wasoffline flag makes sure it only shows after a real outage, not on the first successful request.
 let flashReconnected = false
 let flashTimer = null
 function onConnection (e) {
@@ -477,16 +477,16 @@ let wasOffline = false
 
 /* --------------------------------------------------------------- routing */
 
-//cleanup is the stop function returned by the current screen (it stops polling and removes listeners).
-//token is a number that is raised on every navigation, see route() below.
+//this cleanup is the stop function returned by the current screen (it stops polling and removes listeners).
+//this token is a number that is raised on every navigation, see route() below.
 let cleanup = null
 let token = 0
 
-//this loads the screen that matches the url hash. steps: clean up the old screen, find the route, check the role,
-//update the menu and the top bar, show a loading placeholder, load the screen file, then let it draw itself into the page.
+//this loads the screen that matches the url hash. it cleans up the old screen, finds the route and checks the role.
+//this also updates the menu and the top bar, shows a loading placeholder, loads the screen file, then lets it draw itself into the page.
 async function route () {
-  //this gives this navigation a number. when the person clicks another link before this screen finishes loading,
-  //the older call sees it is no longer the latest and stops, so a slow screen can never draw over a newer one.
+  //this gives this navigation a number, for the case when the person clicks another link before this screen finishes loading.
+  //this makes the older call see it is no longer the latest and stop, so a slow screen can never draw over a newer one.
   const mine = ++token
   //this stops the previous screen first (polling, listeners). the try keeps a broken cleanup from blocking the navigation.
   if (cleanup) {
@@ -504,8 +504,8 @@ async function route () {
   let params = null
   //this finds the first route that matches. the assignment inside find saves the match, so its capture groups can be passed to the screen.
   const r = ROUTES.find(x => (params = path.match(x.re)))
-  //an unknown path, or an owner only screen for another role, goes back to /orders.
-  //true means replace the history entry, so the back button is not trapped.
+  //this sends an unknown path, or an owner only screen for another role, back to /orders.
+  //this true means replace the history entry, so the back button is not trapped.
   if (!r || (r.owner && S.user.role !== 'owner')) return go('/orders', true)
 
   //this highlights the menu item of this screen, in the sidebar and in the bottom bar.
@@ -529,14 +529,14 @@ async function route () {
   //this loads the screen file only when needed (dynamic import), so the first page load stays small.
   try {
     const mod = await import(r.mod)
-    //when another navigation started while the file was loading, stop here and let the newer one win.
+    //this stops here when another navigation started while the file was loading, and lets the newer one win.
     if (mine !== token) return
     //this clears the loading placeholder.
     el.innerHTML = ''
     //this calls the default function of the screen with its container and the url captures (like the order id).
-    //when it returns a function, that function becomes the cleanup for the next navigation.
+    //this function becomes the cleanup for the next navigation, when the screen returns one.
     const c = await mod.default(el, params.slice(1))
-    //same check after the screen finished drawing: the person already left, so run this screen's cleanup right away.
+    //this is the same check after the screen finished drawing: the person already left, so run this screen's cleanup right away.
     if (mine !== token) {
       if (c) c()
       return
@@ -561,9 +561,9 @@ async function route () {
 
 /* ------------------------------------------------------ change password */
 
-//this makes one password input with a show or hide eye button and an empty error line below it. the id links the label,
-//the input, the eye button (data-eye) and the error line (data-for). autocomplete tells the browser and password managers
-//if it is the current password or a new one.
+//this makes one password input with a show or hide eye button and an empty error line below it.
+//this id links the label, the input, the eye button (data-eye) and the error line (data-for).
+//this autocomplete value tells the browser and password managers if it is the current password or a new one.
 function passwordField (id, label, autocomplete) {
   return html`<div class="field">
     <label for="${id}">${label}</label>
@@ -588,8 +588,8 @@ function passwordField (id, label, autocomplete) {
 }
 
 //this opens the change password dialog. the form has novalidate because the checking is done in js, so every error looks the same.
-//rule for the new password: at least 8 characters with at least one letter and one number, and the confirm box must match.
-//the save button lives in the dialog footer but still submits the form (it has submit: 'pwform'), so the enter key works too.
+//this rule for the new password: at least 8 characters with at least one letter and one number, and the confirm box must match.
+//this save button lives in the dialog footer but still submits the form (it has submit: 'pwform'), so the enter key works too.
 function changePasswordDialog () {
   const d = openDialog({
     title: 'Change password',
@@ -611,10 +611,10 @@ function changePasswordDialog () {
       { label: 'Save password', kind: 'primary', submit: 'pwForm' }
     ]
   })
-  //d.el is the dialog element, so every lookup below is limited to this dialog.
+  //this d.el is the dialog element, so every lookup below is limited to this dialog.
   const form = $('#pwForm', d.el)
-  //this connects each eye button: it flips its input between hidden and visible and changes the icon
-  //(innerhtml needs a string, so the icon is turned into text first).
+  //this connects each eye button: it flips its input between hidden and visible and changes the icon.
+  //this needs the icon turned into text first, because innerhtml needs a string.
   $$('[data-eye]', d.el).forEach(b =>
     b.addEventListener('click', () => {
       const i = $('#' + b.dataset.eye, d.el)
@@ -627,22 +627,22 @@ function changePasswordDialog () {
   form.addEventListener('submit', async ev => {
     ev.preventDefault()
     clearFieldErrors(d.el)
-    //box is the red alert at the top of the dialog, used for errors that do not belong to one field.
+    //this box is the red alert at the top of the dialog, used for errors that do not belong to one field.
     const box = $('#pwError', d.el)
     box.hidden = true
-    //cur, nw and cf are the current, new and confirm values. they are not trimmed, spaces can be part of a password.
+    //this cur, nw and cf are the current, new and confirm values. they are not trimmed, spaces can be part of a password.
     const cur = $('#pwCurrent', d.el).value,
       nw = $('#pwNew', d.el).value,
       cf = $('#pwConfirm', d.el).value
     //this flag collects problems, so every wrong field shows its message at once.
     let bad = false
-    //the current password must be filled in. the server checks if it is correct.
+    //this current password must be filled in. the server checks if it is correct.
     if (!cur) {
       setFieldError(d.el, 'pwCurrent', 'Enter your current password')
       bad = true
     }
-    //the new password needs 8 or more characters with at least one letter and one number.
-    //the confirm check only runs when the new password itself is valid.
+    //this new password needs 8 or more characters with at least one letter and one number.
+    //this confirm check only runs when the new password itself is valid.
     if (nw.length < 8 || !/[A-Za-z]/.test(nw) || !/\d/.test(nw)) {
       setFieldError(
         d.el,
@@ -659,17 +659,17 @@ function changePasswordDialog () {
     //this disables the dialog buttons and changes the save label while waiting for the server.
     d.setBusy(true, 'Saving...')
     try {
-      //the server checks the current password and saves the new one. a wrong current password comes back with the code wrong_password.
+      //this is where the server checks the current password and saves the new one. a wrong current password comes back with the code wrong_password.
       await post('auth.change_password', {
         currentPassword: cur,
         newPassword: nw
       })
-      //on success: close the dialog, show a message, then refresh the account data so the temporary password banner goes away.
+      //this on success closes the dialog, shows a message, then refreshes the account data so the temporary password banner goes away.
       d.close(true)
       toast('Password changed')
       await refreshMe()
     } catch (e) {
-      //on failure unlock the dialog. a wrong current password shows under that field, any other error shows in the red box at the top.
+      //this on failure unlocks the dialog. a wrong current password shows under that field, any other error shows in the red box at the top.
       d.setBusy(false)
       if (e.code === 'wrong_password')
         setFieldError(d.el, 'pwCurrent', e.message)

@@ -1,17 +1,17 @@
 //this file is the one place the app shell uses to talk to the server (api.php), every screen goes through it.
-//every call returns the parsed json on success, or throws an apierror with a message that is safe to show to the person.
+//this means every call returns the parsed json on success, or throws an apierror with a message that is safe to show to the person.
 //this is the js side only, ako na bahala sa php (api.php) at sa response format, ayos muna dito yung js part.
-//login.js has its own small send() instead of this file, kasi ang login page walang shell at wala pang session.
+//this is why login.js has its own small send() instead of using this file, kasi ang login page walang shell at wala pang session.
 
-//this is the csrf token that protects every post request. it starts from the csrf meta tag that php prints in the page,
-//then it is replaced every time the server sends a newer one. it is an empty string when the meta tag is missing.
+//this is the csrf token that protects every post request. it starts from the csrf meta tag that php prints in the page.
+//this token is then replaced every time the server sends a newer one, and it is an empty string when the meta tag is missing.
 let csrf = document.querySelector('meta[name="csrf"]')?.content || ''
 //this is the url of the php endpoint. the api meta tag can change it, otherwise it uses api.php in the same folder as the page.
 const base = document.querySelector('meta[name="api"]')?.content || 'api.php'
 
 //this is the error type that every failed call throws, so a screen can use one catch and show e.message directly.
-//status is the http status (0 means the request never reached the server). code is a short word from php, like
-//wrong_password or blocked, that screens can check. the code is network when the server cannot be reached.
+//this status is the http status (0 means the request never reached the server).
+//this code is a short word from php, like wrong_password or blocked, that screens can check. it is network when the server cannot be reached.
 export class ApiError extends Error {
   constructor (message, status = 0, code = 'error') {
     super(message)
@@ -41,20 +41,20 @@ export const connection = {
 }
 
 //this is the one function every request goes through. action is the name php routes on (like auth.me or auth.login)
-//and it is sent in the url as ?a=action. method is get by default, params become extra query string values,
-//and body is the object that is sent as json when the method is post.
+//this action name is sent in the url as ?a=action. method is get by default, and params become extra query string values.
+//this body is the object that is sent as json when the method is post.
 async function call (action, { method = 'GET', params = {}, body = {} } = {}) {
   //this builds the full url from base (relative to the current page) and adds the action name.
   const url = new URL(base, location.href)
   url.searchParams.set('a', action)
-  //this adds every param to the query string but skips undefined, null and empty values,
-  //so filters that are not set never show up in the url.
+  //this adds every param to the query string but skips undefined, null and empty values.
+  //this way filters that are not set never show up in the url.
   for (const [k, v] of Object.entries(params))
     if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v)
   //this holds the raw response. it is declared outside the try so the code after it can use it.
   let res
   //this sends the request. same-origin sends the session cookie so php knows who is signed in.
-  //a post carries the json body and the csrf token in a header, a get only asks for json.
+  //this post carries the json body and the csrf token in a header, while a get only asks for json.
   try {
     res = await fetch(url, {
       method,
@@ -67,8 +67,8 @@ async function call (action, { method = 'GET', params = {}, body = {} } = {}) {
     })
   } catch {
     //this only runs when fetch itself fails (server off, no network), not for http errors like 404 or 500.
-    //it marks the connection as offline so the banner shows, then throws an apierror with status 0 and the code network.
-    //the message mentions xampp because this version runs locally.
+    //this marks the connection as offline so the banner shows, then throws an apierror with status 0 and the code network.
+    //this message mentions xampp because this version runs locally.
     connection.set(false)
     throw new ApiError(
       'The server could not be reached. Check that Apache and MySQL are running in XAMPP.',
@@ -78,8 +78,8 @@ async function call (action, { method = 'GET', params = {}, body = {} } = {}) {
   }
   //this means the server answered with something (even an error), so the connection is back and the offline banner clears.
   connection.set(true)
-  //this tries to read the body as json. php should always answer json, but if it does not (like a php crash page),
-  //data stays null and the generic message below is used instead.
+  //this tries to read the body as json. php should always answer json, but if it does not (like a php crash page).
+  //this means data stays null and the generic message below is used instead.
   let data = null
   try {
     data = await res.json()
@@ -89,17 +89,17 @@ async function call (action, { method = 'GET', params = {}, body = {} } = {}) {
   //this handles every http error (any status outside 200 to 299).
   if (!res.ok) {
     //this 401 means the session is gone or expired, so send the person to login.php.
-    //it is skipped when already on the login page, to avoid a redirect loop.
+    //this is skipped when already on the login page, to avoid a redirect loop.
     if (res.status === 401 && !location.pathname.endsWith('login.php')) {
       location.href = 'login.php'
     }
     //this 403 with the code blocked means the account or shop was blocked (for example the subscription ended).
-    //reload so boot() in app.js asks auth.me again and shows the blocked screen.
+    //this reload makes boot() in app.js ask auth.me again and show the blocked screen.
     if (res.status === 403 && data?.code === 'blocked') {
       location.reload()
     }
     //this throws the readable message from php when it sent one, or a generic message when it did not.
-    //status and code are kept so screens can react to specific errors.
+    //this keeps status and code, so screens can react to specific errors.
     throw new ApiError(
       data?.error || 'Something went wrong. Try again.',
       res.status,
@@ -111,6 +111,6 @@ async function call (action, { method = 'GET', params = {}, body = {} } = {}) {
   return data
 }
 
-//these two are the helpers that screens actually use: get('action', {filters}) for reads and post('action', {body}) for writes.
+//this pair is what screens actually use: get('action', {filters}) for reads and post('action', {body}) for writes.
 export const get = (action, params) => call(action, { params })
 export const post = (action, body) => call(action, { method: 'POST', body })
