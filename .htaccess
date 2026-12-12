@@ -1,0 +1,14 @@
+# LaundryTrack (XAMPP edition)
+Options -Indexes
+
+# Never serve the settings file.
+<Files "config.php">
+    Require all denied
+</Files>
+
+# Always re-check scripts and styles so edits show up right away during development.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(js|css)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
